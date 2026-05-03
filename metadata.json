@@ -1,0 +1,6 @@
+{
+  "name": "Simple Med",
+  "description": "An elderly-friendly medicine assistant that simplifies prescriptions, provides voice-guided reminders, and helps locate nearby pharmacies.",
+  "requestFramePermissions": ["camera", "geolocation", "notifications"],
+  "majorCapabilities": []
+}
