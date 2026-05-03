@@ -5,6 +5,9 @@ const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || "" });
 export interface StructuredMedicine {
   name: string;
   dosage: string;
+  purpose: string;
+  preferredAgeGroup: string;
+  basicInformation: string;
   timing: {
     morning: boolean;
     afternoon: boolean;
@@ -24,6 +27,9 @@ export const medicalSimplifierSchema = {
   properties: {
     name: { type: Type.STRING, description: "The name of the medicine" },
     dosage: { type: Type.STRING, description: "The dosage (e.g., 500mg)" },
+    purpose: { type: Type.STRING, description: "What the medicine is used for (e.g., Fever, Pain relief)" },
+    preferredAgeGroup: { type: Type.STRING, description: "Who can safely take this (e.g., Adults only, Above 12 years)" },
+    basicInformation: { type: Type.STRING, description: "Pointwise basic information about the medicine (e.g., Active ingredient, brand info)" },
     timing: {
       type: Type.OBJECT,
       properties: {
@@ -53,18 +59,27 @@ export const medicalSimplifierSchema = {
       required: ["ageRelated", "genderSpecific"],
     },
   },
-  required: ["name", "dosage", "timing", "simpleInstructions", "foodRelation", "warnings", "safetyWarnings"],
+  required: ["name", "dosage", "purpose", "preferredAgeGroup", "basicInformation", "timing", "simpleInstructions", "foodRelation", "warnings", "safetyWarnings"],
 };
 
-export async function simplifyPrescription(input: string | { mimeType: string; data: string }): Promise<StructuredMedicine | null> {
+export type AppLanguage = "English" | "Kannada" | "Tamil" | "Hindi" | "Telugu" | "Malayalam";
+
+export async function simplifyPrescription(
+  input: string | { mimeType: string; data: string },
+  language: AppLanguage = "English"
+): Promise<StructuredMedicine | null> {
   try {
     const isImage = typeof input !== 'string';
+    const languagePrompt = language !== "English" 
+      ? `Provide all text descriptions, purpose, age group, basic info, and instructions in ${language}. Use the script/alphabet of the language.`
+      : "Provide instructions in very simple English.";
+
     const contents = isImage 
       ? { parts: [
           { inlineData: input },
-          { text: "Analyze this prescription image. Extract the medicine information and simplify it for an elderly person. Return JSON." }
+          { text: `Analyze this prescription image. Extract the medicine information and simplify it for an elderly person. ${languagePrompt} Return JSON.` }
         ]}
-      : `Simplify this medical instruction for an elderly person: "${input}". Return JSON.`;
+      : `Simplify this medical instruction for an elderly person: "${input}". ${languagePrompt} Return JSON.`;
 
     const response = await ai.models.generateContent({
       model: "gemini-3-flash-preview",
@@ -73,7 +88,7 @@ export async function simplifyPrescription(input: string | { mimeType: string; d
         responseMimeType: "application/json",
         responseSchema: medicalSimplifierSchema,
         systemInstruction: `You are a medical assistant specialized in simplifying complex prescriptions for elderly and non-technical users. 
-        Your goal is to parse medical jargon (like BD, TID, AC, PC) and convert it into clear, simple English.
+        Your goal is to parse medical jargon (like BD, TID, AC, PC) and convert it into clear, simple instructions in the requested language: ${language}.
         - BD: twice a day
         - TID: three times a day
         - AC: before meals
@@ -82,7 +97,8 @@ export async function simplifyPrescription(input: string | { mimeType: string; d
         - QID: four times a day
         Always include specific advice on food (Before/After/With).
         Highlight safety warnings for children and pregnancy if relevant.
-        NEVER modify the dosage. Extract it exactly as it is.`
+        NEVER modify the dosage or medicine name unless explicitly asked to translate descriptive fields. 
+        Extract the dosage and name exactly as they are (use English for Name and Dosage if standard, but provide the purpose, age group, and instructions in ${language}).`
       },
     });
 

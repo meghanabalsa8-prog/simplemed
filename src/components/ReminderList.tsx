@@ -20,6 +20,13 @@ export default function ReminderList({ dashboardView = false }: { dashboardView?
     setReminders(updated);
   };
 
+  const updateReminderTime = (id: string, newTime: string) => {
+    const updated = reminders.map(r => r.id === id ? { ...r, time: newTime } : r);
+    localStorage.setItem("reminders", JSON.stringify(updated));
+    setReminders(updated);
+    toast.info("Reminder time updated");
+  };
+
   const takeMedNow = (reminder: Reminder) => {
     toast.success(`Taken: ${reminder.medicineName}`, {
       description: "Good job keeping up with your health!",
@@ -37,10 +44,10 @@ export default function ReminderList({ dashboardView = false }: { dashboardView?
   if (reminders.length === 0) {
     if (dashboardView) return null;
     return (
-      <Card className="p-8 text-center bg-gray-50 border-dashed border-2 border-gray-200 rounded-3xl">
-        <Clock className="mx-auto w-12 h-12 text-gray-300 mb-4" />
-        <p className="text-xl text-gray-400">No reminders set.</p>
-      </Card>
+      <div className="p-8 text-center glass-card border-dashed border-2 border-white/5">
+        <Clock className="mx-auto w-12 h-12 text-brand-primary/20 mb-4" />
+        <p className="text-xl text-brand-primary/60 font-medium">No reminders set.</p>
+      </div>
     );
   }
 
@@ -50,16 +57,23 @@ export default function ReminderList({ dashboardView = false }: { dashboardView?
   return (
     <div className="space-y-4">
       {displayReminders.map((reminder) => (
-        <Card 
+        <div 
           key={reminder.id} 
-          className={`p-5 rounded-[2rem] border-none shadow-sm flex items-center gap-4 transition-all ${reminder.active ? 'bg-white' : 'bg-gray-100 opacity-60'}`}
+          className={`glass-card p-5 group flex items-center gap-4 transition-all ${reminder.active ? 'opacity-100' : 'opacity-40 grayscale pointer-events-none'}`}
         >
-          <div className={`w-14 h-14 rounded-2xl flex items-center justify-center flex-shrink-0 ${reminder.active ? 'bg-orange-50 text-orange-500' : 'bg-gray-200 text-gray-400'}`}>
-            <AlarmClockIcon size={32} />
+          <div className={`w-14 h-14 rounded-2xl flex items-center justify-center flex-shrink-0 transition-all ${reminder.active ? 'bg-brand-primary/20 text-brand-primary neon-glow border border-brand-primary/30' : 'bg-white/5 text-gray-500'}`}>
+            <AlarmClockIcon size={28} />
           </div>
           <div className="flex-1 min-w-0">
             <div className="flex justify-between items-center mb-1">
-              <span className="text-2xl font-black text-gray-900 leading-none">{reminder.time}</span>
+              <div className="relative group">
+                <input 
+                  type="time" 
+                  value={reminder.time}
+                  onChange={(e) => updateReminderTime(reminder.id, e.target.value)}
+                  className="text-2xl font-black text-brand-primary leading-none bg-transparent border-none focus:ring-0 cursor-pointer hover:neon-glow hover:bg-white/5 rounded-lg transition-all"
+                />
+              </div>
               {!dashboardView && (
                 <Switch 
                   checked={reminder.active} 
@@ -68,44 +82,35 @@ export default function ReminderList({ dashboardView = false }: { dashboardView?
                 />
               )}
             </div>
-            <h3 className="text-xl font-bold truncate text-gray-700">{reminder.medicineName}</h3>
-            <p className="text-xs font-bold text-gray-400 uppercase tracking-widest">{reminder.dosage}</p>
+            <h3 className="text-lg font-bold truncate text-white leading-tight">{reminder.medicineName}</h3>
+            <p className="text-[10px] font-black text-brand-accent uppercase tracking-widest">{reminder.dosage}</p>
           </div>
           <div className="flex gap-2">
             <Button 
               size="icon" 
-              variant="outline" 
-              className="rounded-full w-10 h-10 border-gray-200 text-gray-500"
-              onClick={() => {
-                const snoozeTime = new Date(Date.now() + 5 * 60000);
-                const timeStr = `${snoozeTime.getHours().toString().padStart(2, '0')}:${snoozeTime.getMinutes().toString().padStart(2, '0')}`;
-                toast.success(`Snoozed for 5 minutes (New time: ${timeStr})`);
-              }}
-            >
-              <RotateCcw size={20} />
-            </Button>
-            <Button 
-              size="icon" 
-              variant="outline" 
-              className="rounded-full w-10 h-10 border-gray-200 text-gray-500"
+              variant="ghost" 
+              className="rounded-xl w-10 h-10 bg-white/5 text-gray-400 hover:text-white hover:bg-white/10"
               onClick={() => speakInstructions(reminder)}
             >
-              <Volume2 size={20} />
+              <Volume2 size={18} />
             </Button>
             <Button 
               size="icon" 
-              className="rounded-full w-10 h-10 bg-brand-primary hover:bg-brand-primary/90 text-white"
+              className="rounded-xl w-10 h-10 bg-brand-primary/20 text-brand-primary border border-brand-primary/30 hover:bg-brand-primary hover:text-brand-background transition-all shadow-[0_0_15px_rgba(45,212,191,0.2)]"
               onClick={() => takeMedNow(reminder)}
             >
               <Check size={20} />
             </Button>
           </div>
-        </Card>
+        </div>
       ))}
       {dashboardView && sortedReminders.length > 3 && (
-        <p className="text-center text-sm font-bold text-brand-primary mt-2">
+        <button 
+          onClick={() => (window as any).setActiveTab?.("reminders")}
+          className="w-full py-3 glass-card text-xs font-black text-brand-primary uppercase tracking-[0.2em] border-brand-primary/20 hover:bg-brand-primary/10 transition-all"
+        >
           + {sortedReminders.length - 3} more schedule items
-        </p>
+        </button>
       )}
     </div>
   );
